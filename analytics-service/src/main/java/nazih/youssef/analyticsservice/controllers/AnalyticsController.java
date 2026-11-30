@@ -42,8 +42,10 @@ public class AnalyticsController {
             ReadOnlyWindowStore<String, Number> windowStore =
                     interactiveQueryService.getQueryableStore(storeName, QueryableStoreTypes.windowStore());
             Instant now = Instant.now();
-            Instant from = now.minusMillis(5000);
-            try (KeyValueIterator<Windowed<String>, Number> fetchAll = windowStore.fetchAll(from, now)) {
+            // la derniere fenetre de 5 secondes terminee
+            Instant from = now.minusMillis(6000);
+            Instant to = now.minusMillis(5000);
+            try (KeyValueIterator<Windowed<String>, Number> fetchAll = windowStore.fetchAll(from, to)) {
                 while (fetchAll.hasNext()) {
                     KeyValue<Windowed<String>, Number> next = fetchAll.next();
                     value = next.value.doubleValue();

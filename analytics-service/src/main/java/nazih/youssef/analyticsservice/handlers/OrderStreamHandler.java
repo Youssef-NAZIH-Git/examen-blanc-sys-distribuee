@@ -22,7 +22,8 @@ public class OrderStreamHandler {
             TimeWindowedKStream<String, Double> windowed = stream
                     .map((k, v) -> new KeyValue<>("orders", v.total()))
                     .groupByKey(Grouped.with(Serdes.String(), Serdes.Double()))
-                    .windowedBy(TimeWindows.ofSizeWithNoGrace(Duration.ofSeconds(5)));
+                    // la fenetre avance chaque seconde pour suivre les 5 dernieres secondes
+                    .windowedBy(TimeWindows.ofSizeWithNoGrace(Duration.ofSeconds(5)).advanceBy(Duration.ofSeconds(1)));
 
             windowed.aggregate(() -> 0.0, (k, v, total) -> total + v,
                     Materialized.<String, Double, WindowStore<Bytes, byte[]>>as("total-store")
