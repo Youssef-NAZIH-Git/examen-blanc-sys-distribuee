@@ -44,7 +44,7 @@ export class CustomersComponent implements OnInit {
         // la partie query est mise a jour apres l'evenement
         setTimeout(() => this.loadCustomers(), 500);
       },
-      error : err => { this.errorMessage = err.error; }
+      error : err => { this.errorMessage = err.status == 403 ? 'ADMIN role required' : err.error; }
     })
   }
 }

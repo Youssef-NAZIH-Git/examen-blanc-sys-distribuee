@@ -7,6 +7,8 @@
       <li class="nav-item"><a class="nav-link" routerLink="/orders" routerLinkActive="active">Orders</a></li>
       <li class="nav-item"><a class="nav-link" routerLink="/analytics" routerLinkActive="active">Analytics</a></li>
     </ul>
+    <span class="me-2">{{authService.username}}</span>
+    <button class="btn btn-sm btn-outline-secondary" (click)="authService.logout()">Logout</button>
   </div>
 </nav>
 <router-outlet></router-outlet>

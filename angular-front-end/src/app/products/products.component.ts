@@ -63,7 +63,7 @@ export class ProductsComponent implements OnInit {
           setTimeout(() => this.loadData(), 500);
         },
         error : err => {
-          this.errorMessage = err.error;
+          this.errorMessage = err.status == 403 ? 'ADMIN role required' : err.error;
           this.loadData();
         }
       })
