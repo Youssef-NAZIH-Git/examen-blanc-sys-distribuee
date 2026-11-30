@@ -1,0 +1,70 @@
+<div class="p-3">
+  <div class="card mb-3">
+    <div class="card-body">
+      <form class="row g-2" (ngSubmit)="createOrder()">
+        <div class="col-md">
+          <select class="form-select" name="customerId" [(ngModel)]="orderForm.customerId">
+            <option [ngValue]="undefined">Customer</option>
+            <option *ngFor="let c of customers" [value]="c.id">{{c.name}}</option>
+          </select>
+        </div>
+        <div class="col-md"><input class="form-control" name="deliveryAddress" placeholder="Delivery address" [(ngModel)]="orderForm.deliveryAddress"></div>
+        <div class="col-auto"><button class="btn btn-primary">Create order</button></div>
+      </form>
+      <div *ngIf="errorMessage" class="alert alert-danger mt-2 mb-0">{{errorMessage}}</div>
+    </div>
+  </div>
+
+  <div *ngIf="details" class="card mb-3">
+    <div class="card-body">
+      <h5>{{details.customer?.name}}, {{details.order.deliveryAddress}}
+        <span class="badge bg-secondary">{{details.order.status}}</span></h5>
+      <p>Ordered {{details.order.orderDate | date:'short'}}
+        <span *ngIf="details.order.deliveryDate">, delivered {{details.order.deliveryDate | date:'short'}}</span></p>
+      <table class="table table-sm">
+        <thead>
+          <tr><th>Product</th><th>Quantity</th><th>Unit price</th><th>Discount (%)</th></tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let l of details.lines">
+            <td>{{l.productName}}</td><td>{{l.quantity}}</td><td>{{l.unitPrice}}</td><td>{{l.discount}}</td>
+          </tr>
+        </tbody>
+      </table>
+      <p><b>Total : {{details.order.total | number:'1.2-2'}}</b></p>
+      <form *ngIf="details.order.status == 'CREATED'" class="row g-2 mb-2" (ngSubmit)="addLine()">
+        <div class="col-md">
+          <select class="form-select" name="productId" [(ngModel)]="lineForm.productId" (ngModelChange)="selectProduct()">
+            <option [ngValue]="undefined">Product</option>
+            <option *ngFor="let p of products" [value]="p.id">{{p.name}} ({{p.price}})</option>
+          </select>
+        </div>
+        <div class="col-md"><input class="form-control" type="number" name="quantity" placeholder="Quantity" [(ngModel)]="lineForm.quantity"></div>
+        <div class="col-md"><input class="form-control" type="number" name="discount" placeholder="Discount (%)" [(ngModel)]="lineForm.discount"></div>
+        <div class="col-auto"><button class="btn btn-secondary">Add line</button></div>
+      </form>
+      <button *ngFor="let s of nextStatuses[details.order.status]" class="btn btn-sm btn-outline-primary me-2"
+              (click)="updateStatus(s)">{{s}}</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-body">
+      <table *ngIf="orders" class="table">
+        <thead>
+          <tr><th>Date</th><th>Customer</th><th>Address</th><th>Status</th><th>Total</th><th></th></tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let o of orders">
+            <td>{{o.orderDate | date:'short'}}</td>
+            <td>{{customerName(o.customerId)}}</td>
+            <td>{{o.deliveryAddress}}</td>
+            <td>{{o.status}}</td>
+            <td>{{o.total | number:'1.2-2'}}</td>
+            <td><button class="btn btn-sm btn-outline-secondary" (click)="showDetails(o.id)"><i class="bi bi-eye"></i></button></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
