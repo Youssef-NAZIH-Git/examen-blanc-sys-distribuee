@@ -8,6 +8,10 @@ services:
       - "3306:3306"
     volumes:
       - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: [ "CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-p1234" ]
+      interval: 10s
+      retries: 10
     networks:
       - exam-net
 
@@ -49,6 +53,10 @@ services:
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
       KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
       KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+    healthcheck:
+      test: [ "CMD", "kafka-topics", "--bootstrap-server", "localhost:9092", "--list" ]
+      interval: 10s
+      retries: 10
     networks:
       - exam-net
 
@@ -63,6 +71,155 @@ services:
       - "8080:8080"
     volumes:
       - ./keycloak/realm.json:/opt/keycloak/data/import/realm.json
+    networks:
+      - exam-net
+
+  discovery-service:
+    build: ./discovery-service
+    container_name: discovery-service
+    ports:
+      - '8761:8761'
+    expose:
+      - '8761'
+    healthcheck:
+      test: [ "CMD", "curl", "-f", "http://localhost:8761/actuator/health" ]
+      interval: 10s
+      retries: 10
+    networks:
+      - exam-net
+
+  config-service:
+    build: ./config-service
+    container_name: config-service
+    ports:
+      - '9999:9999'
+    expose:
+      - '9999'
+    environment:
+      - DISCOVERY_SERVICE_URL=http://discovery-service:8761/eureka
+    healthcheck:
+      test: [ "CMD", "curl", "-f", "http://localhost:9999/actuator/health" ]
+      interval: 10s
+      retries: 10
+    depends_on:
+      discovery-service:
+        condition: service_healthy
+    networks:
+      - exam-net
+
+  customer-service:
+    build: ./customer-service
+    container_name: customer-service
+    ports:
+      - '8081:8081'
+    expose:
+      - '8081'
+    environment:
+      - DISCOVERY_SERVICE_URL=http://discovery-service:8761/eureka
+      - CONFIG_SERVICE_URL=http://config-service:9999
+      - DB_URL=mysql:3306
+      - AXON_AXONSERVER_SERVERS=axonserver
+      - KEYCLOAK_JWK=http://keycloak:8080/realms/examen/protocol/openid-connect/certs
+    depends_on:
+      config-service:
+        condition: service_healthy
+      mysql:
+        condition: service_healthy
+      axonserver:
+        condition: service_started
+    networks:
+      - exam-net
+
+  inventory-service:
+    build: ./inventory-service
+    container_name: inventory-service
+    ports:
+      - '8082:8082'
+    expose:
+      - '8082'
+    environment:
+      - DISCOVERY_SERVICE_URL=http://discovery-service:8761/eureka
+      - CONFIG_SERVICE_URL=http://config-service:9999
+      - DB_URL=mysql:3306
+      - AXON_AXONSERVER_SERVERS=axonserver
+      - KEYCLOAK_JWK=http://keycloak:8080/realms/examen/protocol/openid-connect/certs
+    depends_on:
+      config-service:
+        condition: service_healthy
+      mysql:
+        condition: service_healthy
+      axonserver:
+        condition: service_started
+    networks:
+      - exam-net
+
+  order-service:
+    build: ./order-service
+    container_name: order-service
+    ports:
+      - '8083:8083'
+    expose:
+      - '8083'
+    environment:
+      - DISCOVERY_SERVICE_URL=http://discovery-service:8761/eureka
+      - CONFIG_SERVICE_URL=http://config-service:9999
+      - DB_URL=mysql:3306
+      - AXON_AXONSERVER_SERVERS=axonserver
+      - KEYCLOAK_JWK=http://keycloak:8080/realms/examen/protocol/openid-connect/certs
+      - KAFKA_BROKER=broker:29092
+    depends_on:
+      config-service:
+        condition: service_healthy
+      mysql:
+        condition: service_healthy
+      axonserver:
+        condition: service_started
+      broker:
+        condition: service_healthy
+    networks:
+      - exam-net
+
+  analytics-service:
+    build: ./analytics-service
+    container_name: analytics-service
+    ports:
+      - '8084:8084'
+    expose:
+      - '8084'
+    environment:
+      - DISCOVERY_SERVICE_URL=http://discovery-service:8761/eureka
+      - CONFIG_SERVICE_URL=http://config-service:9999
+      - KAFKA_BROKER=broker:29092
+      - KEYCLOAK_JWK=http://keycloak:8080/realms/examen/protocol/openid-connect/certs
+    depends_on:
+      config-service:
+        condition: service_healthy
+      broker:
+        condition: service_healthy
+    networks:
+      - exam-net
+
+  gateway-service:
+    build: ./gateway-service
+    container_name: gateway-service
+    ports:
+      - '8888:8888'
+    expose:
+      - '8888'
+    environment:
+      - DISCOVERY_SERVICE_URL=http://discovery-service:8761/eureka
+      - CONFIG_SERVICE_URL=http://config-service:9999
+    depends_on:
+      config-service:
+        condition: service_healthy
+    networks:
+      - exam-net
+
+  angular-front-end:
+    build: ./angular-front-end
+    container_name: angular-front-end
+    ports:
+      - '4200:80'
     networks:
       - exam-net
 
